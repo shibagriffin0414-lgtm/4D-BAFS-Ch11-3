@@ -1,0 +1,568 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>HKDSE BAFS Master</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- React and ReactDOM -->
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    
+    <!-- Babel for compiling JSX in the browser -->
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+
+    <style>
+        body { background-color: #020617; } /* matches tailwind slate-950 */
+        .no-scrollbar::-webkit-scrollbar { display: none; }
+        .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .animate-fade-in { animation: fadeIn 0.4s ease-out forwards; }
+    </style>
+</head>
+<body class="text-slate-200 font-sans selection:bg-blue-500/30">
+    
+    <!-- This is where our React app will render -->
+    <div id="root"></div>
+
+    <script type="text/babel">
+        const { useState, useEffect } = React;
+
+        // --- SVGs to replace external icons ---
+        const IconBookOpen = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z"/><path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/></svg>
+        );
+        const IconNetwork = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="16" y="16" width="6" height="6" rx="1"/><rect x="2" y="16" width="6" height="6" rx="1"/><rect x="9" y="2" width="6" height="6" rx="1"/><path d="M5 16v-3a1 1 0 0 1 1-1h12a1 1 0 0 1 1 1v3"/><path d="M12 12V8"/></svg>
+        );
+        const IconCalculator = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><rect x="4" y="2" width="16" height="20" rx="2"/><line x1="8" y1="6" x2="16" y2="6"/><line x1="16" y1="14" x2="16" y2="18"/><path d="M16 10h.01"/><path d="M12 10h.01"/><path d="M8 10h.01"/><path d="M12 14h.01"/><path d="M8 14h.01"/><path d="M12 18h.01"/><path d="M8 18h.01"/></svg>
+        );
+        const IconBookText = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/><path d="M10 6h8"/><path d="M10 10h8"/><path d="M10 14h2"/></svg>
+        );
+        const IconDumbbell = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><path d="M14.4 14.4 9.6 9.6"/><path d="M18.657 21.485a2 2 0 1 1-2.829-2.828l-1.767 1.768a2 2 0 1 1-2.829-2.829l6.364-6.364a2 2 0 1 1 2.829 2.829l-1.768 1.767a2 2 0 1 1 2.828 2.829z"/><path d="m21.5 21.5-1.4-1.4"/><path d="M3.9 3.9 2.5 2.5"/><path d="M6.404 12.768a2 2 0 1 1-2.829-2.829l1.768-1.767a2 2 0 1 1-2.828-2.829l2.828-2.828a2 2 0 1 1 2.829 2.828l1.767-1.768a2 2 0 1 1 2.829 2.829z"/></svg>
+        );
+        const IconChevronRight = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="9 18 15 12 9 6"/></svg>
+        );
+        const IconChevronDown = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><polyline points="6 9 12 15 18 9"/></svg>
+        );
+        const IconArrowRight = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></svg>
+        );
+        const IconCheckCircle = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/></svg>
+        );
+        const IconXCircle = ({ size = 24, className = "" }) => (
+            <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}><circle cx="12" cy="12" r="10"/><line x1="15" y1="9" x2="9" y2="15"/><line x1="9" y1="9" x2="15" y2="15"/></svg>
+        );
+
+        // --- DATA: MIND MAP ---
+        const MIND_MAP_DATA = {
+            id: 'root',
+            title: 'Depreciation of Non-Current Assets',
+            description: 'Systematic allocation of cost over useful life (Matching Concept)',
+            children: [
+                {
+                    id: 'expenditure',
+                    title: 'Expenditures',
+                    description: 'Capital vs Revenue',
+                    children: [
+                        { id: 'cap-exp', title: 'Capital Expenditure', description: 'Long-term benefits (>1 yr). Capitalised. Ex: Purchase price, Installation, Freight.' },
+                        { id: 'rev-exp', title: 'Revenue Expenditure', description: 'Short-term benefits. Expensed immediately. Ex: Rent, wages, daily repairs.' }
+                    ]
+                },
+                {
+                    id: 'methods',
+                    title: 'Depreciation Methods',
+                    description: 'Common ways to allocate cost',
+                    children: [
+                        { id: 'sl', title: 'Straight-Line', description: 'Constant charge each period. (Cost - Residual) / Useful Life.' },
+                        { id: 'rb', title: 'Reducing-Balance', description: 'Diminishing charge. NBV × fixed % rate. Higher dep early on.' },
+                        { id: 'ub', title: 'Usage-Based', description: 'Varies with output. (Cost - Residual) × (Actual Output / Total Estimated).' }
+                    ]
+                },
+                {
+                    id: 'accounting',
+                    title: 'Accounting Entries',
+                    description: 'Double entry records',
+                    children: [
+                        { id: 'charge', title: 'Annual Charge', description: 'Dr Depreciation (P&L) | Cr Accumulated Depreciation (SOFP)' },
+                        { id: 'transfer', title: 'Transfer to P&L', description: 'Dr Profit & Loss | Cr Depreciation' }
+                    ]
+                },
+                {
+                    id: 'disposal',
+                    title: 'Disposal & Trade-ins',
+                    description: 'Removing assets from books',
+                    children: [
+                        { id: 'disp-cost', title: '1. Transfer Cost', description: 'Dr Disposal | Cr Non-current asset' },
+                        { id: 'disp-acc', title: '2. Transfer Accum. Dep', description: 'Dr Accumulated dep | Cr Disposal' },
+                        { id: 'disp-cash', title: '3. Record Proceeds', description: 'Dr Cash/Bank (or New Asset if Trade-in) | Cr Disposal' },
+                        { id: 'disp-gain', title: '4. Gain or Loss', description: 'Balance of Disposal Account goes to P&L' }
+                    ]
+                }
+            ]
+        };
+
+        // --- REUSABLE COMPONENTS ---
+        const TabButton = ({ active, icon: Icon, label, onClick }) => (
+            <button
+                onClick={onClick}
+                className={`flex items-center space-x-2 px-4 py-3 font-medium transition-all duration-200 border-b-2 ${
+                    active 
+                        ? 'border-blue-500 text-blue-400 bg-slate-800/50' 
+                        : 'border-transparent text-slate-400 hover:text-slate-200 hover:bg-slate-800/30'
+                }`}
+            >
+                <Icon size={18} />
+                <span>{label}</span>
+            </button>
+        );
+
+        const SectionHeading = ({ title, icon: Icon }) => (
+            <div className="flex items-center space-x-3 mb-6 border-b border-slate-700 pb-3">
+                <div className="p-2 bg-blue-500/10 text-blue-400 rounded-lg">
+                    <Icon size={24} />
+                </div>
+                <h2 className="text-2xl font-bold text-slate-100">{title}</h2>
+            </div>
+        );
+
+        const Accordion = ({ title, isOpen, onToggle, children }) => (
+            <div className="mb-4 border border-slate-700 rounded-xl overflow-hidden bg-slate-800/50">
+                <button 
+                    onClick={onToggle}
+                    className="w-full flex items-center justify-between p-4 bg-slate-800 hover:bg-slate-700/80 transition-colors text-left"
+                >
+                    <h3 className="text-lg font-semibold text-slate-200">{title}</h3>
+                    {isOpen ? <IconChevronDown size={20} className="text-blue-400"/> : <IconChevronRight size={20} className="text-slate-400"/>}
+                </button>
+                {isOpen && (
+                    <div className="p-5 text-slate-300 space-y-4">
+                        {children}
+                    </div>
+                )}
+            </div>
+        );
+
+        // --- TAB: SUMMARY ---
+        const SummaryTab = () => {
+            const [openSections, setOpenSections] = useState({'intro': true});
+
+            const toggleSection = (sec) => {
+                setOpenSections(prev => ({...prev, [sec]: !prev[sec]}));
+            };
+
+            return (
+                <div className="max-w-4xl mx-auto animate-fade-in">
+                    <SectionHeading title="Comprehensive Summary" icon={IconBookText} />
+                    
+                    <Accordion 
+                        title="11.1 & 11.3: Introduction to Depreciation"
+                        isOpen={openSections['intro']}
+                        onToggle={() => toggleSection('intro')}
+                    >
+                        <p><strong>Non-current assets</strong> provide long-term benefits (&gt;1 accounting period). Under the <strong>accrual accounting</strong> concept, the cost is not fully expensed in the year of acquisition. Instead, it is capitalised and allocated via depreciation.</p>
+                        <p><strong>Definition:</strong> Depreciation is the systematic allocation of the cost of a tangible non-current asset over its useful life.</p>
+                        <div className="bg-slate-900 p-4 rounded-lg border border-slate-700 text-sm">
+                            <strong>Underlying Concept: Matching Concept</strong>
+                            <p className="mt-1 text-slate-400">The cost of the asset must be allocated and matched against the revenues (benefits) it generates over the periods it is used.</p>
+                        </div>
+                        <p><strong>Factors affecting useful life:</strong></p>
+                        <ul className="list-disc pl-5 space-y-1">
+                            <li>Physical deterioration (wear and tear, rust, decay).</li>
+                            <li>Depletion (e.g., coal mines, oil wells).</li>
+                            <li>Economic factors (obsolescence due to tech/fashion, or inadequacy).</li>
+                        </ul>
+                    </Accordion>
+
+                    <Accordion 
+                        title="11.2: Capital vs Revenue Expenditure"
+                        isOpen={openSections['caprev']}
+                        onToggle={() => toggleSection('caprev')}
+                    >
+                        <div className="grid md:grid-cols-2 gap-4">
+                            <div className="bg-emerald-900/20 border border-emerald-800/50 p-4 rounded-lg">
+                                <h4 className="font-bold text-emerald-400 mb-2">Capital Expenditure</h4>
+                                <ul className="list-disc pl-5 space-y-1 text-sm">
+                                    <li>Long-term benefits (&gt; 1 year).</li>
+                                    <li>Includes purchase price + <strong>directly attributable costs</strong> (freight, installation, testing) to bring asset to location/condition for use.</li>
+                                    <li>Includes extension/improvement to existing assets.</li>
+                                    <li><strong>Double Entry:</strong> Dr Non-current asset | Cr Cash/Bank</li>
+                                </ul>
+                            </div>
+                            <div className="bg-orange-900/20 border border-orange-800/50 p-4 rounded-lg">
+                                <h4 className="font-bold text-orange-400 mb-2">Revenue Expenditure</h4>
+                                <ul className="list-disc pl-5 space-y-1 text-sm">
+                                    <li>Short-term benefits (day-to-day operations).</li>
+                                    <li>Wholly expensed in the period incurred.</li>
+                                    <li>Examples: Rent, wages, petrol, regular insurance, repairs.</li>
+                                    <li><strong>Double Entry:</strong> Dr Expense | Cr Cash/Bank</li>
+                                </ul>
+                            </div>
+                        </div>
+                        <div className="bg-blue-900/20 border border-blue-800/50 p-4 rounded-lg mt-4 text-sm">
+                            <strong className="text-blue-400">Answering Tip - Repairs:</strong> Normally revenue expenditure. <em>Exception:</em> Repairs made to a second-hand asset *before* it is ready for its intended use are treated as capital expenditure (e.g., fixing the engine on a newly purchased used van).
+                        </div>
+                    </Accordion>
+
+                    <Accordion 
+                        title="11.4: Commonly Used Depreciation Methods"
+                        isOpen={openSections['methods']}
+                        onToggle={() => toggleSection('methods')}
+                    >
+                        <div className="space-y-6">
+                            <div className="bg-slate-900 p-4 rounded-lg border border-slate-700">
+                                <h4 className="font-bold text-blue-300 text-lg mb-2">1. Straight-Line Method</h4>
+                                <p className="text-sm text-slate-400 mb-3">Charges a constant amount each period, assuming even benefits over time.</p>
+                                <div className="flex items-center justify-center p-3 bg-slate-950 rounded border border-slate-800 font-mono text-emerald-400">
+                                    <div className="flex items-center space-x-3">
+                                        <span>Depreciation =</span>
+                                        <div className="flex flex-col items-center">
+                                            <span className="border-b border-emerald-400/50 pb-1 px-2">Cost - Residual Value</span>
+                                            <span className="pt-1 px-2">Useful Life</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div className="bg-slate-900 p-4 rounded-lg border border-slate-700">
+                                <h4 className="font-bold text-blue-300 text-lg mb-2">2. Reducing-Balance Method</h4>
+                                <p className="text-sm text-slate-400 mb-3">Charge diminishes each year. Useful for assets that generate more benefits early in their life (or have rising repair costs later).</p>
+                                <div className="flex items-center justify-center p-3 bg-slate-950 rounded border border-slate-800 font-mono text-emerald-400">
+                                    <span>Depreciation = Net Book Value (NBV) × Fixed % Rate</span>
+                                </div>
+                            </div>
+                            <div className="bg-slate-900 p-4 rounded-lg border border-slate-700">
+                                <h4 className="font-bold text-blue-300 text-lg mb-2">3. Usage-Based Method</h4>
+                                <p className="text-sm text-slate-400 mb-3">Charge varies with actual usage (hours or output).</p>
+                                <div className="flex items-center justify-center p-3 bg-slate-950 rounded border border-slate-800 font-mono text-emerald-400">
+                                    <div className="flex items-center space-x-3 text-center">
+                                        <span>Depreciation = (Cost - Residual) ×</span>
+                                        <div className="flex flex-col items-center">
+                                            <span className="border-b border-emerald-400/50 pb-1 px-2">Actual output this period</span>
+                                            <span className="pt-1 px-2">Total estimated output</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </Accordion>
+
+                    <Accordion 
+                        title="11.5 & 11.6: Accounting Entries & Disposal"
+                        isOpen={openSections['entries']}
+                        onToggle={() => toggleSection('entries')}
+                    >
+                        <div className="space-y-4">
+                            <h4 className="font-bold text-lg text-slate-200 border-b border-slate-700 pb-2">Annual Depreciation Charge</h4>
+                            <ul className="list-none space-y-2 bg-slate-900 p-4 rounded border border-slate-700 font-mono text-sm">
+                                <li><span className="text-red-400">Dr</span> Depreciation Account (Expense → P&L)</li>
+                                <li><span className="text-green-400">Cr</span> Accumulated Depreciation (Contra-asset → SOFP)</li>
+                            </ul>
+                            <h4 className="font-bold text-lg text-slate-200 border-b border-slate-700 pb-2 mt-6">Disposal of Non-Current Assets</h4>
+                            <p className="text-sm text-slate-400">Follow these 4 steps in the Disposal Account:</p>
+                            <ol className="list-decimal pl-5 space-y-3 bg-slate-900 p-4 rounded border border-slate-700 font-mono text-sm">
+                                <li>
+                                    <span className="text-slate-500">// Remove original cost</span><br/>
+                                    <span className="text-red-400">Dr</span> Disposal<br/>
+                                    <span className="text-green-400">Cr</span> Non-current asset
+                                </li>
+                                <li>
+                                    <span className="text-slate-500">// Remove accumulated depreciation</span><br/>
+                                    <span className="text-red-400">Dr</span> Accumulated depreciation<br/>
+                                    <span className="text-green-400">Cr</span> Disposal
+                                </li>
+                                <li>
+                                    <span className="text-slate-500">// Record proceeds / trade-in value</span><br/>
+                                    <span className="text-red-400">Dr</span> Cash/Bank (or New Asset if trade-in)<br/>
+                                    <span className="text-green-400">Cr</span> Disposal
+                                </li>
+                                <li>
+                                    <span className="text-slate-500">// Transfer balancing figure (Gain or Loss)</span><br/>
+                                    If Cr &gt; Dr: <span className="text-red-400">Dr</span> Disposal | <span className="text-green-400">Cr</span> Gain on disposal (P&L)<br/>
+                                    If Dr &gt; Cr: <span className="text-red-400">Dr</span> Loss on disposal (P&L) | <span className="text-green-400">Cr</span> Disposal
+                                </li>
+                            </ol>
+                        </div>
+                    </Accordion>
+                </div>
+            );
+        };
+
+        // --- TAB: MIND MAP ---
+        const TreeNode = ({ node, isRoot = false }) => {
+            const [expanded, setExpanded] = useState(true);
+            const hasChildren = node.children && node.children.length > 0;
+
+            return (
+                <div className="flex flex-col items-center">
+                    <div 
+                        onClick={() => hasChildren && setExpanded(!expanded)}
+                        className={`relative z-10 max-w-sm p-4 rounded-xl border-2 transition-all cursor-pointer shadow-lg
+                        ${isRoot 
+                            ? 'bg-blue-600 border-blue-400 text-white text-center' 
+                            : 'bg-slate-800 border-slate-600 hover:border-blue-400 text-slate-200'
+                        }
+                        ${hasChildren ? 'hover:-translate-y-1' : ''}
+                        `}
+                    >
+                        <h3 className={`font-bold ${isRoot ? 'text-xl' : 'text-md'} mb-1`}>{node.title}</h3>
+                        <p className={`text-xs ${isRoot ? 'text-blue-100' : 'text-slate-400'}`}>{node.description}</p>
+                        
+                        {hasChildren && (
+                            <div className="absolute -bottom-3 left-1/2 -translate-x-1/2 bg-slate-700 rounded-full p-0.5 border border-slate-500">
+                                {expanded ? <IconChevronDown size={14} className="text-white"/> : <IconChevronRight size={14} className="text-white"/>}
+                            </div>
+                        )}
+                    </div>
+
+                    {hasChildren && expanded && (
+                        <div className="flex flex-col items-center mt-4">
+                            <div className="w-0.5 h-6 bg-slate-600"></div>
+                            <div className="flex justify-center space-x-6">
+                                {node.children.map((child, index) => (
+                                    <div key={child.id} className="flex flex-col items-center relative">
+                                        {node.children.length > 1 && (
+                                            <div className="absolute top-0 w-full flex">
+                                                <div className={`h-0.5 bg-slate-600 w-1/2 ${index === 0 ? 'ml-auto' : ''} ${index > 0 && index < node.children.length - 1 ? 'w-full' : ''}`}></div>
+                                                <div className={`h-0.5 bg-slate-600 w-1/2 ${index === node.children.length - 1 ? 'mr-auto' : ''}`}></div>
+                                            </div>
+                                        )}
+                                        <div className="w-0.5 h-6 bg-slate-600"></div>
+                                        <TreeNode node={child} />
+                                    </div>
+                                ))}
+                            </div>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+
+        const MindMapTab = () => {
+            return (
+                <div className="w-full min-h-[600px] overflow-auto animate-fade-in pb-20">
+                    <SectionHeading title="Dynamic Mind Map" icon={IconNetwork} />
+                    <div className="p-8 bg-slate-900/50 rounded-2xl border border-slate-800 flex justify-center min-w-max">
+                        <TreeNode node={MIND_MAP_DATA} isRoot={true} />
+                    </div>
+                </div>
+            );
+        };
+
+        // --- TAB: PRACTICE GENERATOR ---
+        const generateQuestion = () => {
+            const types = ['straightLine', 'reducingBalance', 'classification', 'doubleEntry'];
+            const type = types[Math.floor(Math.random() * types.length)];
+
+            if (type === 'straightLine') {
+                const cost = Math.floor(Math.random() * 10 + 2) * 10000;
+                const residual = Math.floor(Math.random() * 5 + 1) * 1000;
+                const life = Math.floor(Math.random() * 5 + 3);
+                const ans = (cost - residual) / life;
+                const options = [ans, ans + 1000, (cost / life), (cost - residual) / (life + 1)].sort(() => Math.random() - 0.5).map(v => Math.round(v));
+                return {
+                    type: 'Calculation',
+                    text: `A company purchased a machine for $${cost.toLocaleString()}. The estimated residual value is $${residual.toLocaleString()} and its useful life is ${life} years. Using the straight-line method, what is the annual depreciation charge?`,
+                    options: options.map(o => `$${o.toLocaleString()}`),
+                    correct: `$${Math.round(ans).toLocaleString()}`,
+                    explanation: `Formula: (Cost - Residual) / Useful Life = ($${cost} - $${residual}) / ${life} = $${Math.round(ans)}`
+                };
+            } else if (type === 'reducingBalance') {
+                const cost = Math.floor(Math.random() * 5 + 5) * 10000;
+                const rates = [10, 20, 25, 50];
+                const rate = rates[Math.floor(Math.random() * rates.length)];
+                const year1Dep = cost * (rate / 100);
+                const nbv = cost - year1Dep;
+                const ans = nbv * (rate / 100);
+                const options = [ans, year1Dep, cost * (rate/100) * 2, (cost - year1Dep - ans) * (rate/100)].sort(() => Math.random() - 0.5).map(v => Math.round(v));
+                return {
+                    type: 'Calculation',
+                    text: `A motor vehicle was bought for $${cost.toLocaleString()} on 1 Jan 2021. Depreciation is charged at ${rate}% per annum using the reducing-balance method. What is the depreciation charge for the YEAR 2022 (Year 2)?`,
+                    options: options.map(o => `$${o.toLocaleString()}`),
+                    correct: `$${Math.round(ans).toLocaleString()}`,
+                    explanation: `Year 1 Dep = $${cost} × ${rate}% = $${year1Dep}. NBV at start of Year 2 = $${cost} - $${year1Dep} = $${nbv}. Year 2 Dep = $${nbv} × ${rate}% = $${ans}.`
+                };
+            } else if (type === 'classification') {
+                const items = [
+                    { q: "Purchasing a new delivery van", a: "Capital Expenditure" },
+                    { q: "Paying for annual vehicle insurance", a: "Revenue Expenditure" },
+                    { q: "Freight charges paid to deliver a new machine to the factory", a: "Capital Expenditure" },
+                    { q: "Repairing a broken window in the office", a: "Revenue Expenditure" },
+                    { q: "Replacing the engine of a newly purchased second-hand lorry before use", a: "Capital Expenditure" },
+                    { q: "Monthly electricity bill for the factory", a: "Revenue Expenditure" },
+                    { q: "Installation fee for a new computer server", a: "Capital Expenditure" }
+                ];
+                const item = items[Math.floor(Math.random() * items.length)];
+                return {
+                    type: 'Concepts',
+                    text: `Classify the following expenditure: "${item.q}"`,
+                    options: ["Capital Expenditure", "Revenue Expenditure", "Operating Income", "Intangible Asset"],
+                    correct: item.a,
+                    explanation: item.a === "Capital Expenditure" ? "Capital expenditures provide long-term benefits (>1 year) or are directly attributable costs to bring the asset to its intended use." : "Revenue expenditures provide short-term benefits and are related to day-to-day operations or maintaining existing conditions."
+                };
+            } else {
+                const questions = [
+                    { q: "What is the correct double entry to record the annual depreciation charge?", o: ["Dr Depreciation, Cr Accumulated Depreciation", "Dr Accumulated Depreciation, Cr Depreciation", "Dr Depreciation, Cr Non-Current Asset", "Dr Non-Current Asset, Cr Depreciation"], a: "Dr Depreciation, Cr Accumulated Depreciation" },
+                    { q: "When disposing of an asset, what is the first step in the Disposal account?", o: ["Dr Disposal, Cr Non-current asset (with original cost)", "Dr Non-current asset, Cr Disposal (with original cost)", "Dr Accumulated Dep, Cr Disposal", "Dr Cash, Cr Disposal"], a: "Dr Disposal, Cr Non-current asset (with original cost)" }
+                ];
+                const item = questions[Math.floor(Math.random() * questions.length)];
+                return {
+                    type: 'Double Entry',
+                    text: item.q,
+                    options: item.o.sort(() => Math.random() - 0.5),
+                    correct: item.a,
+                    explanation: "Remember: Depreciation is an expense (Dr), and Accumulated Depreciation is a contra-asset (Cr). For disposal, we first transfer the asset's original cost out by crediting the asset account."
+                };
+            }
+        };
+
+        const PracticeTab = () => {
+            const [question, setQuestion] = useState(null);
+            const [selected, setSelected] = useState(null);
+            const [submitted, setSubmitted] = useState(false);
+            const [score, setScore] = useState({ correct: 0, total: 0 });
+
+            useEffect(() => {
+                setQuestion(generateQuestion());
+            }, []);
+
+            const handleNext = () => {
+                setQuestion(generateQuestion());
+                setSelected(null);
+                setSubmitted(false);
+            };
+
+            const handleSubmit = () => {
+                if (!selected || submitted) return;
+                setSubmitted(true);
+                if (selected === question.correct) {
+                    setScore(s => ({ ...s, correct: s.correct + 1, total: s.total + 1 }));
+                } else {
+                    setScore(s => ({ ...s, total: s.total + 1 }));
+                }
+            };
+
+            if (!question) return <div className="text-slate-300">Loading...</div>;
+
+            const isCorrect = selected === question.correct;
+
+            return (
+                <div className="max-w-3xl mx-auto animate-fade-in">
+                    <div className="flex justify-between items-end border-b border-slate-700 pb-4 mb-6">
+                        <SectionHeading title="Practice Generator" icon={IconDumbbell} />
+                        <div className="bg-slate-800 px-4 py-2 rounded-lg border border-slate-600 mb-6">
+                            <span className="text-slate-400 text-sm">Session Score: </span>
+                            <span className="text-blue-400 font-bold text-lg">{score.correct} / {score.total}</span>
+                        </div>
+                    </div>
+
+                    <div className="bg-slate-800 rounded-2xl p-6 shadow-xl border border-slate-700 relative overflow-hidden">
+                        <div className="absolute top-0 left-0 w-full h-1 bg-blue-500"></div>
+                        <div className="mb-6">
+                            <span className="inline-block px-3 py-1 bg-blue-900/40 text-blue-300 text-xs font-bold rounded-full mb-3 uppercase tracking-wider">{question.type}</span>
+                            <h3 className="text-xl font-medium text-slate-100 leading-relaxed">{question.text}</h3>
+                        </div>
+
+                        <div className="space-y-3 mb-8">
+                            {question.options.map((opt, idx) => {
+                                let stateClass = "bg-slate-700 hover:bg-slate-600 border-slate-600 text-slate-200 cursor-pointer";
+                                if (submitted) {
+                                    if (opt === question.correct) stateClass = "bg-emerald-900/40 border-emerald-500 text-emerald-300 cursor-default";
+                                    else if (opt === selected) stateClass = "bg-red-900/40 border-red-500 text-red-300 cursor-default";
+                                    else stateClass = "bg-slate-800 border-slate-700 text-slate-500 cursor-default opacity-50";
+                                } else if (selected === opt) {
+                                    stateClass = "bg-blue-900/40 border-blue-400 text-blue-200 cursor-pointer";
+                                }
+                                return (
+                                    <div key={idx} onClick={() => !submitted && setSelected(opt)} className={`p-4 rounded-xl border-2 transition-all flex items-center space-x-3 ${stateClass}`}>
+                                        <div className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0
+                                            ${submitted && opt === question.correct ? 'border-emerald-500 bg-emerald-500/20' : ''}
+                                            ${submitted && opt === selected && !isCorrect ? 'border-red-500 bg-red-500/20' : ''}
+                                            ${!submitted && selected === opt ? 'border-blue-400 bg-blue-400/20' : ''}
+                                            ${!submitted && selected !== opt ? 'border-slate-500' : ''}
+                                        `}>
+                                            {submitted && opt === question.correct && <IconCheckCircle size={14} className="text-emerald-400" />}
+                                            {submitted && opt === selected && !isCorrect && <IconXCircle size={14} className="text-red-400" />}
+                                        </div>
+                                        <span className="font-medium">{opt}</span>
+                                    </div>
+                                );
+                            })}
+                        </div>
+
+                        <div className="flex items-center justify-between border-t border-slate-700 pt-6">
+                            <div className="flex-1 pr-4">
+                                {submitted && (
+                                    <div className={`text-sm p-4 rounded-lg border ${isCorrect ? 'bg-emerald-900/20 border-emerald-800 text-emerald-300' : 'bg-orange-900/20 border-orange-800 text-orange-300'}`}>
+                                        <strong className="block mb-1">{isCorrect ? 'Excellent!' : 'Not quite right.'}</strong>
+                                        {question.explanation}
+                                    </div>
+                                )}
+                            </div>
+                            <button
+                                onClick={submitted ? handleNext : handleSubmit}
+                                disabled={!selected}
+                                className={`flex items-center space-x-2 px-6 py-3 rounded-xl font-bold transition-all shrink-0
+                                ${!selected ? 'bg-slate-700 text-slate-500 cursor-not-allowed' : submitted ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-lg shadow-blue-900/50' : 'bg-emerald-600 hover:bg-emerald-500 text-white shadow-lg shadow-emerald-900/50'}`}
+                            >
+                                <span>{submitted ? 'Next Question' : 'Check Answer'}</span>
+                                <IconArrowRight size={18} />
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            );
+        };
+
+        // --- MAIN APP COMPONENT ---
+        const App = () => {
+            const [activeTab, setActiveTab] = useState('summary');
+
+            return (
+                <div>
+                    {/* Header */}
+                    <header className="bg-slate-900 border-b border-slate-800 sticky top-0 z-50 shadow-xl">
+                        <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8">
+                            <div className="py-6 flex flex-col md:flex-row md:items-center md:justify-between space-y-4 md:space-y-0">
+                                <div>
+                                    <h1 className="text-2xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-400 to-emerald-400">
+                                        HKDSE BAFS Master
+                                    </h1>
+                                    <p className="text-slate-400 text-sm mt-1">Chapter 11: Depreciation</p>
+                                </div>
+                                <nav className="flex space-x-1 overflow-x-auto pb-1 no-scrollbar">
+                                    <TabButton active={activeTab === 'summary'} icon={IconBookOpen} label="Summary" onClick={() => setActiveTab('summary')} />
+                                    <TabButton active={activeTab === 'mindmap'} icon={IconNetwork} label="Mind Map" onClick={() => setActiveTab('mindmap')} />
+                                    <TabButton active={activeTab === 'practice'} icon={IconCalculator} label="Practice" onClick={() => setActiveTab('practice')} />
+                                </nav>
+                            </div>
+                        </div>
+                    </header>
+
+                    {/* Main Content Area */}
+                    <main className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                        {activeTab === 'summary' && <SummaryTab />}
+                        {activeTab === 'mindmap' && <MindMapTab />}
+                        {activeTab === 'practice' && <PracticeTab />}
+                    </main>
+                </div>
+            );
+        };
+
+        // Render the app
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
